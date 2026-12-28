@@ -28,8 +28,8 @@ exports.handler = async (event) => {
 
     const prompt = `Edit this exact car photo realistically. Keep the same car angle, background, and lighting. Apply these modifications: ${modsText}. ${colorText} ${extraText} Return ONLY the edited photorealistic image of the car.`;
 
-    const models = ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"];
-    let lastError = "No image returned";
+    const models = ["gemini-nano-banana-2.1", "gemini-nano-banana-3", "gemini-2.5-flash-image"];
+    const errors = [];
 
     for (const model of models) {
       const response = await fetch(
@@ -54,7 +54,7 @@ exports.handler = async (event) => {
       const data = await response.json();
 
       if (!response.ok) {
-        lastError = data?.error?.message || `HTTP ${response.status} en ${model}`;
+        errors.push(`${model}: ${data?.error?.message || response.status}`);
         continue;
       }
 
@@ -73,10 +73,10 @@ exports.handler = async (event) => {
       }
 
       const textPart = parts.find(p => p.text);
-      if (textPart) lastError = textPart.text.slice(0, 140);
+      errors.push(`${model}: ${textPart ? textPart.text.slice(0, 100) : "Sin imagen en respuesta"}`);
     }
 
-    return { statusCode: 500, headers, body: JSON.stringify({ error: lastError }) };
+    return { statusCode: 500, headers, body: JSON.stringify({ error: errors.join(" | ") }) };
   } catch (err) {
     return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
   }
